@@ -1,0 +1,23 @@
+
+# Python virtual environments
+.venv/
+venv/
+backend/.venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Generated files
+*.db
+*.sqlite3
+uploads/
+chroma_db/
+
+# VS Code
+.vscode/

@@ -1,0 +1,71 @@
+{
+  "name": "Study Atelier",
+  "nodes": [
+    {
+      "parameters": { "httpMethod": "POST", "path": "sq-generate", "responseMode": "onReceived" },
+      "name": "Generate Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [200, 200],
+      "webhookId": "sq-generate-hook"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.body.backend }}/api/pipeline/run/{{ $json.body.job_id }}",
+        "options": {}
+      },
+      "name": "Start Agent Pipeline",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 200]
+    },
+    {
+      "parameters": { "httpMethod": "POST", "path": "sq-store", "responseMode": "responseNode" },
+      "name": "Store Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [200, 460],
+      "webhookId": "sq-store-hook"
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $input.first().json.body;\nconst safe = b.title.replace(/[^a-z0-9]+/gi, '_');\nconst name = `${b.job_id}_${safe}`;\nconst binary = await this.helpers.prepareBinaryData(Buffer.from(b.markdown, 'utf8'), name + '.md', 'text/markdown');\nreturn [{ json: { job_id: b.job_id, fileName: `/home/node/.n8n-files/approved/${name}.md`, teacher: b.teacher }, binary: { data: binary } }];"
+      },
+      "name": "Build Markdown File",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 460]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $json.fileName }}",
+        "dataPropertyName": "data",
+        "options": {}
+      },
+      "name": "Save Approved Output",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [720, 460]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { stored: true, path: $json.fileName } }}"
+      },
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [980, 460]
+    }
+  ],
+  "connections": {
+    "Generate Trigger": { "main": [[{ "node": "Start Agent Pipeline", "type": "main", "index": 0 }]] },
+    "Store Trigger": { "main": [[{ "node": "Build Markdown File", "type": "main", "index": 0 }]] },
+    "Build Markdown File": { "main": [[{ "node": "Save Approved Output", "type": "main", "index": 0 }]] },
+    "Save Approved Output": { "main": [[{ "node": "Respond", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": {}
+}

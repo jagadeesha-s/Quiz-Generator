@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Study Atelier — grounded notes & quizzes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,700;1,9..144,400&family=JetBrains+Mono:wght@400;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="mast">
+    <div class="brand"><span class="seal">§</span><div><h1>Study <em>Atelier</em></h1><p>notes & quizzes, cited to the page</p></div></div>
+    <div class="pill" id="healthPill">teacher desk</div>
+  </header>
+
+  <div class="layout">
+    <aside class="shelf">
+      <h3>The Shelf</h3>
+      <div id="jobList" class="joblist"></div>
+      <button class="ghost" id="newBtn">+ New study set</button>
+    </aside>
+
+    <main id="main">
+      <!-- INTAKE -->
+      <section id="intake" class="card">
+        <h2>Bring your <mark>course material</mark></h2>
+        <form id="intakeForm">
+          <label class="drop" id="drop">
+            <input type="file" id="files" multiple accept=".pdf,.txt,.md" hidden />
+            <span class="drop-t">Drop PDFs, .txt or .md here</span>
+            <span class="drop-s" id="fileNames">or click to browse</span>
+          </label>
+          <div class="row">
+            <label>Title<input id="title" required placeholder="e.g. Photosynthesis — Unit 3" /></label>
+            <label>Questions<input id="numQ" type="number" min="3" max="20" value="8" /></label>
+            <label>Difficulty
+              <select id="diff"><option>easy</option><option selected>medium</option><option>hard</option></select>
+            </label>
+          </div>
+          <button class="primary" id="goBtn">Index & generate →</button>
+        </form>
+      </section>
+
+      <!-- WORKSPACE -->
+      <section id="work" hidden>
+        <div class="titlebar"><h2 id="wTitle"></h2><span class="status" id="wStatus"></span></div>
+
+        <div class="relay" id="relay"></div>
+
+        <div class="tabs">
+          <button data-tab="notes" class="on">Notes</button>
+          <button data-tab="quiz">Quiz</button>
+          <button data-tab="review">Review ledger</button>
+          <button data-tab="log">Activity</button>
+        </div>
+        <div id="tabBody" class="card tabbody"></div>
+
+        <div class="card desk" id="desk" hidden>
+          <div class="desk-h"><span class="stamp">TEACHER DESK</span><p>Nothing is finalized until you sign off.</p></div>
+          <div class="row">
+            <label>Your name<input id="tName" placeholder="Ms. Rao" /></label>
+            <label>PIN<input id="tPin" type="password" placeholder="••••" /></label>
+          </div>
+          <label>Comment<textarea id="tComment" rows="2" placeholder="Optional note for the record"></textarea></label>
+          <div class="row btns">
+            <button class="primary" id="approveBtn">✓ Approve & store via n8n</button>
+            <button class="danger" id="rejectBtn">Request changes</button>
+          </div>
+          <p class="msg" id="deskMsg"></p>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
