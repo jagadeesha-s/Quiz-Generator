@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Study Atelier
 
 ## Run
@@ -11,3 +12,6 @@ Terminal 2 (main app):        uvicorn app.main:app --port 8000 --reload
 Terminal 3 (n8n):             npx n8n      -> import n8n/workflow.json, activate it
 
 Open http://localhost:8000
+=======
+# Quiz-Generator
+>>>>>>> e6012a3eabfab903f085bd112234000e5f0d0ec2
