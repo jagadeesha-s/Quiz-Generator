@@ -1,9 +1,13 @@
+import glob
 import json
+import os
+import re
 import sqlite3
 import time
 import uuid
 
-from .config import DB_PATH
+from .config import DB_PATH, UPLOAD_DIR
+#from .config import DB_PATH
 
 JSON_FIELDS = ("notes", "quiz", "report", "log", "approval")
 
@@ -73,6 +77,25 @@ def update(jid, **kw):
 
 def log(jid, agent, msg):
     job = get_job(jid)
+    if not job:
+        return
     entries = job["log"] or []
     entries.append({"t": time.strftime("%H:%M:%S"), "agent": agent, "msg": msg})
     update(jid, log=entries)
+
+
+def delete_job(jid):
+    """Delete one study set: job row (notes, quiz, report, log, approval),
+    its RAG chunks, and its uploaded source files. Touches nothing else."""
+    if not re.fullmatch(r"[0-9a-f]{8}", jid or ""):
+        return False
+    with conn() as c:
+        c.execute("DELETE FROM chunks WHERE job_id=?", (jid,))
+        c.execute("DELETE FROM jobs WHERE id=?", (jid,))
+    pattern = os.path.join(glob.escape(UPLOAD_DIR), f"{jid}_*")
+    for path in glob.glob(pattern):
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+    return True

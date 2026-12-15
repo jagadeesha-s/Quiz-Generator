@@ -78,7 +78,13 @@ def job(jid: str):
     if not j:
         raise HTTPException(404)
     return j
-
+@app.delete("/api/jobs/{jid}")
+def delete_job(jid: str):
+    if not db.get_job(jid):
+        raise HTTPException(404, "Study set not found")
+    db.delete_job(jid)
+    rag._cache.pop(jid, None)
+    return {"ok": True, "deleted": jid}
 
 class QuizEdit(BaseModel):
     remove_ids: List[str]

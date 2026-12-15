@@ -4,11 +4,78 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const cites = (a = []) => a.map((x) => `<span class="cite">${esc(x)}</span>`).join('');
 
 // ---------- shelf ----------
+let lastShelf = '';
 async function loadShelf() {
   const jobs = await (await fetch('/api/jobs')).json();
-  $('#jobList').innerHTML = jobs.map((j) =>
-    `<div class="job ${j.id === current ? 'on' : ''}" data-id="${j.id}"><b>${esc(j.title)}</b><small>${j.status} · ${j.id}</small></div>`).join('') || '<small>Nothing yet.</small>';
+  const html = jobs.map((j) =>
+    `<div class="job ${j.id === current ? 'on' : ''}" data-id="${j.id}"><b>${esc(j.title)}</b><small>${j.status} · ${j.id}</small><button type="button" class="job-more" data-id="${j.id}" aria-label="More options" title="More options">⋯</button></div>`).join('') || '<small>Nothing yet.</small>';
+  if (html === lastShelf) return;
+  lastShelf = html;
+  $('#jobList').innerHTML = html;
   document.querySelectorAll('.job').forEach((el) => (el.onclick = () => openJob(el.dataset.id)));
+  document.querySelectorAll('.job-more').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); openMenu(b); }));
+}
+
+// ---------- shelf: three-dot menu + delete ----------
+let menuEl = null;
+function closeMenu() {
+  if (menuEl) { menuEl.remove(); menuEl = null; }
+  document.querySelectorAll('.job-more.open').forEach((b) => b.classList.remove('open'));
+}
+document.addEventListener('click', (e) => { if (menuEl && !menuEl.contains(e.target)) closeMenu(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
+window.addEventListener('resize', closeMenu);
+document.addEventListener('scroll', closeMenu, true);
+
+function openMenu(btn) {
+  const wasOpen = btn.classList.contains('open');
+  closeMenu();
+  if (wasOpen) return;
+  btn.classList.add('open');
+  const id = btn.dataset.id;
+  const title = btn.closest('.job').querySelector('b').textContent;
+  menuEl = document.createElement('div');
+  menuEl.className = 'job-menu';
+  menuEl.innerHTML = `<button type="button" class="del"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>Delete</button>`;
+  document.body.appendChild(menuEl);
+  const r = btn.getBoundingClientRect();
+  menuEl.style.top = r.bottom + 4 + 'px';
+  menuEl.style.left = Math.max(8, r.right - menuEl.offsetWidth) + 'px';
+  menuEl.querySelector('.del').onclick = (e) => { e.stopPropagation(); closeMenu(); confirmDelete(id, title); };
+}
+
+function confirmDelete(id, title) {
+  const ov = document.createElement('div');
+  ov.className = 'confirm-overlay';
+  ov.innerHTML = `<div class="confirm-box" role="dialog" aria-modal="true">
+    <h4>Are you sure you want to delete this study set?</h4>
+    <small>${esc(title)} · ${esc(id)}</small>
+    <div class="confirm-btns"><button type="button" class="c-cancel">Cancel</button><button type="button" class="c-del">Delete</button></div>
+  </div>`;
+  document.body.appendChild(ov);
+  const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  ov.onclick = (e) => { if (e.target === ov) close(); };
+  ov.querySelector('.c-cancel').onclick = close;
+  const del = ov.querySelector('.c-del');
+  del.onclick = async () => {
+    del.disabled = true; del.textContent = 'Deleting…';
+    try {
+      const r = await fetch(`/api/jobs/${id}`, { method: 'DELETE' });
+      if (!r.ok) throw new Error((await r.json()).detail || 'Delete failed');
+      if (current === id) {
+        clearInterval(timer); current = null;
+        $('#intake').hidden = false; $('#work').hidden = true;
+      }
+      close();
+      lastShelf = '';
+      loadShelf();
+    } catch (err) {
+      alert(err.message);
+      close();
+    }
+  };
 }
 
 // ---------- intake ----------

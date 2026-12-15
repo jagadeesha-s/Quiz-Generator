@@ -3,8 +3,8 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
-MODEL = os.getenv("MODEL", "claude-sonnet-4-5")
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+MODEL = os.getenv("MODEL", "gemini-2.5-flash")
 TEACHER_PIN = os.getenv("TEACHER_PIN", "1234")
 SPECIALIST_URL = os.getenv("SPECIALIST_URL", "http://localhost:9001")
 N8N_GENERATE_WEBHOOK = os.getenv("N8N_GENERATE_WEBHOOK", "http://localhost:5678/webhook/sq-generate")

@@ -1,11 +1,13 @@
 from .. import rag
 from ..llm import ask_json
 
+
 CREATE = """You are the QUIZ CREATOR agent. Write multiple-choice questions grounded ONLY in the excerpts.
 Each question must be answerable from a cited excerpt. Output JSON array:
-[{"question": "...", "options": ["A","B","C","D"], "answer_index": 0,
-  "explanation": "...", "source_ids": ["S1"]}]
+[{{"question": "...", "options": ["A","B","C","D"], "answer_index": 0,
+  "explanation": "...", "source_ids": ["S1"]}}]
 Exactly 4 options, one correct. Difficulty: {difficulty}. Count: {n}."""
+
 
 REVISE = """You are the QUIZ CREATOR agent revising a question the Accuracy Reviewer flagged as unsupported.
 Rewrite it so the correct answer is directly stated in the excerpts (or write a new question on the same idea
