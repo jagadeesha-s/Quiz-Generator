@@ -11,7 +11,19 @@
 <body>
   <header class="mast">
     <div class="brand"><span class="seal">§</span><div><h1>Study <em>Atelier</em></h1><p>notes & quizzes, cited to the page</p></div></div>
-    <div class="pill" id="healthPill">teacher desk</div>
+    <div class="tools">
+      <div class="bell-wrap">
+        <button type="button" class="bell" id="bellBtn" aria-label="Notifications" title="Notifications">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+          <span class="badge-n" id="bellCount" hidden>0</span>
+        </button>
+        <div class="notif-panel" id="notifPanel" hidden>
+          <div class="notif-h">Notifications</div>
+          <div id="notifList" class="notif-list"></div>
+        </div>
+      </div>
+      <button type="button" class="deskbtn" id="deskBtn">Teacher Desk</button>
+    </div>
   </header>
 
   <div class="layout">
@@ -55,23 +67,18 @@
           <button data-tab="log">Activity</button>
         </div>
         <div id="tabBody" class="card tabbody"></div>
-
-        <div class="card desk" id="desk" hidden>
-          <div class="desk-h"><span class="stamp">TEACHER DESK</span><p>Nothing is finalized until you sign off.</p></div>
-          <div class="row">
-            <label>Your name<input id="tName" placeholder="Ms. Rao" /></label>
-            <label>PIN<input id="tPin" type="password" placeholder="••••" /></label>
-          </div>
-          <label>Comment<textarea id="tComment" rows="2" placeholder="Optional note for the record"></textarea></label>
-          <div class="row btns">
-            <button class="primary" id="approveBtn">✓ Approve & store via n8n</button>
-            <button class="danger" id="rejectBtn">Request changes</button>
-          </div>
-          <p class="msg" id="deskMsg"></p>
-        </div>
       </section>
     </main>
   </div>
+
+  <!-- TEACHER DESK MODAL -->
+  <div class="desk-overlay" id="deskOverlay" hidden>
+    <div class="desk-modal" role="dialog" aria-modal="true" aria-label="Teacher Desk">
+      <div class="desk-top"><span class="stamp">TEACHER DESK</span><button type="button" class="x" id="deskClose" aria-label="Close">✕</button></div>
+      <div id="deskBody"></div>
+    </div>
+  </div>
+
   <script src="app.js"></script>
 </body>
 </html>

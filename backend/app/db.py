@@ -7,7 +7,6 @@ import time
 import uuid
 
 from .config import DB_PATH, UPLOAD_DIR
-#from .config import DB_PATH
 
 JSON_FIELDS = ("notes", "quiz", "report", "log", "approval")
 
@@ -30,6 +29,16 @@ def init():
         c.execute(
             """CREATE TABLE IF NOT EXISTS chunks(
             job_id TEXT, n INTEGER, source TEXT, text TEXT)"""
+        )
+        # Safe migration: new table only, existing data is untouched
+        c.execute(
+            """CREATE TABLE IF NOT EXISTS notifications(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            job_id TEXT, title TEXT, decision TEXT, teacher TEXT, comment TEXT,
+            created REAL, is_read INTEGER DEFAULT 0)"""
+        )
+        c.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS ux_notif_job_decision ON notifications(job_id, decision)"
         )
 
 
@@ -85,12 +94,12 @@ def log(jid, agent, msg):
 
 
 def delete_job(jid):
-    """Delete one study set: job row (notes, quiz, report, log, approval),
-    its RAG chunks, and its uploaded source files. Touches nothing else."""
+    """Delete one study set: job row, RAG chunks, notifications and uploaded files."""
     if not re.fullmatch(r"[0-9a-f]{8}", jid or ""):
         return False
     with conn() as c:
         c.execute("DELETE FROM chunks WHERE job_id=?", (jid,))
+        c.execute("DELETE FROM notifications WHERE job_id=?", (jid,))
         c.execute("DELETE FROM jobs WHERE id=?", (jid,))
     pattern = os.path.join(glob.escape(UPLOAD_DIR), f"{jid}_*")
     for path in glob.glob(pattern):
@@ -99,3 +108,46 @@ def delete_job(jid):
         except OSError:
             pass
     return True
+
+
+# ---------------- teacher decisions & notifications ----------------
+def decide(jid, status, approval, title):
+    """Atomically record a teacher decision (only if still awaiting approval)
+    and create exactly one notification for it. Returns the saved approval or None."""
+    now = time.time()
+    approval = {**approval, "decided_at": now}
+    decision = "approved" if status == "approved" else "changes_requested"
+    stage = "stored" if status == "approved" else "approval"
+    with conn() as c:
+        cur = c.execute(
+            "UPDATE jobs SET status=?, stage=?, approval=? WHERE id=? AND status='awaiting_approval'",
+            (status, stage, json.dumps(approval), jid),
+        )
+        if cur.rowcount == 0:
+            return None
+        c.execute(
+            "INSERT OR IGNORE INTO notifications(job_id,title,decision,teacher,comment,created,is_read) "
+            "VALUES(?,?,?,?,?,?,0)",
+            (jid, title, decision, approval.get("teacher", ""), approval.get("comment", ""), now),
+        )
+    return approval
+
+
+def list_notifications(limit=50):
+    with conn() as c:
+        rows = c.execute(
+            "SELECT id,job_id,title,decision,teacher,comment,created,is_read "
+            "FROM notifications ORDER BY created DESC, id DESC LIMIT ?",
+            (limit,),
+        ).fetchall()
+        unread = c.execute("SELECT COUNT(*) FROM notifications WHERE is_read=0").fetchone()[0]
+    return {"unread": unread, "items": [dict(r) for r in rows]}
+
+
+def mark_read(ids):
+    ids = [int(i) for i in ids]
+    if not ids:
+        return
+    marks = ",".join("?" * len(ids))
+    with conn() as c:
+        c.execute(f"UPDATE notifications SET is_read=1 WHERE id IN ({marks})", ids)
